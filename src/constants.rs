@@ -1,0 +1,1 @@
+pub const HEAT_BOUNDARY: i64 = -200000000000;
