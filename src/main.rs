@@ -11,8 +11,6 @@ struct GameState {
     height: usize,
     player_char: char,
     opponent_char: char,
-    territory_char: char,
-    opponent_territory_char: char,
     initial_territory_char: char,
     opponent_initial_territory_char: char,
 }
@@ -27,8 +25,6 @@ struct Piece {
 impl GameState {
     fn new(width: usize, height: usize, player_char: char) -> Self {
         let opponent_char = if player_char == 'a' { 's' } else { 'a' };
-        let territory_char = player_char;  // Territory char is same as player char
-        let opponent_territory_char = opponent_char;  // Opponent territory is opponent char
         let initial_territory_char = if player_char == 'a' { '@' } else { '$' };
         let opponent_initial_territory_char = if player_char == 'a' { '$' } else { '@' };
         
@@ -39,8 +35,6 @@ impl GameState {
             height,
             player_char,
             opponent_char,
-            territory_char,
-            opponent_territory_char,
             initial_territory_char,
             opponent_initial_territory_char,
         }
@@ -513,75 +507,6 @@ impl GameState {
         log_debug(&format!("Found {} valid moves, best score: {}", valid_moves, best_score));
         best_move
     }
-}
-
-fn parse_input() -> Result<(GameState, Piece), Box<dyn std::error::Error>> {
-    let stdin = stdin();
-    let mut reader = BufReader::new(stdin);
-    let mut line = String::new();
-    
-    // Read player info
-    reader.read_line(&mut line)?;
-    let player_num = if line.contains("p1") { 1 } else { 2 };
-    let player_char = if player_num == 1 { 'a' } else { 's' };
-    
-    // Read board header
-    line.clear();
-    reader.read_line(&mut line)?;
-    let parts: Vec<&str> = line.trim().split_whitespace().collect();
-    if parts.len() < 3 {
-        return Err("Invalid board header".into());
-    }
-    
-    let width: usize = parts[1].parse()?;
-    let height: usize = parts[2].trim_end_matches(':').parse()?;
-    
-    let mut game_state = GameState::new(width, height, player_char);
-    
-    // Read board lines
-    let mut board_lines = Vec::new();
-    for _ in 0..height {
-        line.clear();
-        reader.read_line(&mut line)?;
-        board_lines.push(line.trim().to_string());
-    }
-    
-    // Skip coordinate header if present
-    line.clear();
-    reader.read_line(&mut line)?;
-    if !line.trim().starts_with("Piece") {
-        // This was coordinate header, read piece header
-        line.clear();
-        reader.read_line(&mut line)?;
-    }
-    
-    // Parse piece header
-    let parts: Vec<&str> = line.trim().split_whitespace().collect();
-    if parts.len() < 3 {
-        return Err("Invalid piece header".into());
-    }
-    
-    let piece_height: usize = parts[1].parse()?;
-    let piece_width: usize = parts[2].trim_end_matches(':').parse()?;
-    
-    // Read piece lines
-    let mut piece_shape = Vec::new();
-    for _ in 0..piece_height {
-        line.clear();
-        reader.read_line(&mut line)?;
-        let piece_line: Vec<char> = line.trim().chars().take(piece_width).collect();
-        piece_shape.push(piece_line);
-    }
-    
-    let piece = Piece {
-        shape: piece_shape,
-        width: piece_width,
-        height: piece_height,
-    };
-    
-    game_state.update_board(board_lines);
-    
-    Ok((game_state, piece))
 }
 
 fn log_debug(message: &str) {
